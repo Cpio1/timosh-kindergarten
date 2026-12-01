@@ -2,6 +2,7 @@
 
 import { Cloud as CloudIcon, ExternalLink, FileText, FolderOpen, Link2, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { withBasePath } from "@/lib/base-path";
 import { documents, documentsFolder, localize, site, type KindergartenDocument } from "@/lib/site-data";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
@@ -116,7 +117,7 @@ export function Documents() {
                       <p className="text-sm text-ink-soft">{t.documents.types[doc.type]}</p>
                     </div>
                     <a
-                      href={doc.url}
+                      href={withBasePath(doc.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-secondary !min-h-11 shrink-0 !px-3.5 !text-sm"

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { imageSize } from "image-size";
 import { galleryOrder } from "./site-data";
+import { withBasePath } from "./base-path";
 
 export type MediaImage = {
   /** Имя файла, например "image1.jpeg" — ключ для подписи и кадрирования в site-data. */
@@ -28,7 +29,8 @@ const EXCLUDED = /^(main-page|logo|favicon|icon|apple-icon|og|opengraph|poster)|
 
 function toPublicUrl(absPath: string): string {
   const rel = path.relative(PUBLIC_DIR, absPath).split(path.sep).map(encodeURIComponent).join("/");
-  return `/${rel}`;
+  // Единственное место, где к путям из public/ добавляется basePath (на GitHub Pages — /timosh-kindergarten).
+  return withBasePath(`/${rel}`);
 }
 
 function readImage(absPath: string): MediaImage | null {
