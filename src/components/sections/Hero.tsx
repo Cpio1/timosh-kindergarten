@@ -3,15 +3,16 @@
 import Image from "next/image";
 import { ArrowDown, Baby, Clock, MapPin, Phone, Soup, Users } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { photoCaption, photoFocus } from "@/lib/site-data";
 import { scrollToId } from "@/lib/dom";
 import type { MediaImage } from "@/lib/media";
-import { Balloon, Cloud, Dots, Pencil, Rainbow, Sparkle, Star, Sun, Wave } from "@/components/ui/DecorativeShapes";
+import { Balloon, Cloud, Dots, Heart, Pencil, Rainbow, Sparkle, Star, Sun, Wave } from "@/components/ui/DecorativeShapes";
 import { HeroIllustration } from "./HeroIllustration";
 
 type Props = { image: MediaImage | null };
 
 export function Hero({ image }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const stats = [
     { icon: Baby, value: t.hero.stats.age, label: t.hero.stats.ageLabel, tone: "bg-coral-soft" },
@@ -96,18 +97,26 @@ export function Hero({ image }: Props) {
           <Rainbow className="absolute -top-6 -left-3 z-10 w-20 -rotate-12 sm:w-24 lg:-top-8 lg:-left-6 lg:w-28" />
           <Balloon className="absolute -top-8 right-2 z-10 hidden w-9 animate-float lg:block" fill="#BCEAD5" />
 
-          {/* цветная подложка-«тень» */}
+          {/* цветные подложки-«тени» необычной формы */}
+          <div aria-hidden className="blob-c absolute inset-0 -translate-x-2 -translate-y-2 rotate-[-4deg] bg-mint/80 sm:-translate-x-3 sm:-translate-y-3" />
           <div aria-hidden className="blob-b absolute inset-0 translate-x-3 translate-y-3 bg-coral sm:translate-x-4 sm:translate-y-4" />
 
-          <div className="blob-a relative aspect-[10/7.8] w-full overflow-hidden border-[3px] border-ink bg-sky sm:aspect-[10/8.8]">
+          {/* небольшие облака и фигурки вокруг фото */}
+          <Cloud className="absolute -bottom-3 -left-4 z-20 w-16 animate-float-slow sm:w-20" />
+          <Cloud className="absolute top-[38%] -right-3 z-20 w-12 animate-float sm:w-14 lg:hidden" />
+          <Heart className="absolute right-[12%] -bottom-3 z-20 size-6 rotate-12 animate-sway" fill="#FFE1DC" />
+          <Sparkle className="absolute top-[6%] right-[18%] z-20 size-4 animate-twinkle" fill="#FFD65A" />
+
+          <div className="hero-photo blob-a relative aspect-[10/8.4] w-full overflow-hidden border-[3px] border-ink bg-sky sm:aspect-[10/8.8]">
             {image ? (
               <Image
                 src={image.src}
-                alt={t.hero.photoAlt}
+                alt={photoCaption(image.name, locale) ?? t.hero.photoAlt}
                 fill
                 priority
                 sizes="(min-width: 1280px) 544px, (min-width: 1024px) 45vw, (min-width: 640px) 544px, 92vw"
                 className="object-cover"
+                style={{ objectPosition: photoFocus(image.name) }}
               />
             ) : (
               <HeroIllustration label={t.hero.illustrationLabel} />

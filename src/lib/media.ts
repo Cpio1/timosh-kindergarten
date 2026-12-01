@@ -3,8 +3,11 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { imageSize } from "image-size";
+import { galleryOrder } from "./site-data";
 
 export type MediaImage = {
+  /** Имя файла, например "image1.jpeg" — ключ для подписи и кадрирования в site-data. */
+  name: string;
   src: string;
   width: number;
   height: number;
@@ -36,6 +39,7 @@ function readImage(absPath: string): MediaImage | null {
     // Учитываем EXIF-поворот у фотографий с телефона.
     const rotated = size.orientation !== undefined && size.orientation >= 5;
     return {
+      name: path.basename(absPath),
       src: toPublicUrl(absPath),
       width: rotated ? size.height : size.width,
       height: rotated ? size.width : size.height,
@@ -80,27 +84,37 @@ export function getHeroVideo(): MediaVideo | null {
   return null;
 }
 
-/** Все фотографии из public/gallery (включая вложенные папки), отсортированные по имени. */
+/** Все фотографии из public/gallery и public/images (включая вложенные папки), без main-page. */
 export function getGalleryImages(): MediaImage[] {
-  const root = path.join(PUBLIC_DIR, "gallery");
-  if (!fs.existsSync(root)) return [];
-
   const files: string[] = [];
+  const seen = new Set<string>();
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (entry.name.startsWith(".")) continue;
       const abs = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
       else if (IMAGE_EXT.includes(path.extname(entry.name).toLowerCase()) && !EXCLUDED.test(entry.name)) {
+        // Один и тот же файл в двух папках не дублируется.
+        const key = entry.name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
         files.push(abs);
       }
     }
   };
-  walk(root);
+  for (const folder of ["gallery", "images"]) {
+    const root = path.join(PUBLIC_DIR, folder);
+    if (fs.existsSync(root)) walk(root);
+  }
 
+  // Сначала — файлы из galleryOrder (в заданном порядке), затем остальные по имени.
   const collator = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
+  const rank = (abs: string) => {
+    const i = galleryOrder.indexOf(path.basename(abs));
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
   return files
-    .sort((a, b) => collator.compare(a, b))
+    .sort((a, b) => rank(a) - rank(b) || collator.compare(a, b))
     .map(readImage)
     .filter((img): img is MediaImage => img !== null);
 }

@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Camera, ChevronsUp, Expand, Images, MoveHorizontal, Plus } from "lucide-react";
+import { Camera, ChevronsUp, Expand, Images, Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { format } from "@/lib/translations";
-import { site } from "@/lib/site-data";
+import { photoCaption, photoFocus, site } from "@/lib/site-data";
 import type { MediaImage, MediaVideo } from "@/lib/media";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
@@ -16,8 +16,8 @@ import { Cloud, Flower, Heart, Rainbow, Sparkle, Sun } from "@/components/ui/Dec
 
 type Props = { images: MediaImage[]; video: MediaVideo | null };
 
-const PREVIEW_DESKTOP = 5;
-const PREVIEW_MOBILE = 8;
+/** Сколько фото показывать сразу; остальные — по кнопке «Все фото». */
+const PREVIEW = 8;
 const PAGE = 12;
 
 const radii = [
@@ -28,20 +28,37 @@ const radii = [
   "rounded-[28px_28px_28px_12px]",
 ];
 
-/** Раскладка бенто-сетки для десктопа в зависимости от числа фото */
-function bentoLayout(count: number): { grid: string; tiles: string[] } {
-  switch (count) {
-    case 1:
-      return { grid: "grid-cols-1", tiles: [""] };
-    case 2:
-      return { grid: "grid-cols-2", tiles: ["", ""] };
-    case 3:
-      return { grid: "grid-cols-3 grid-rows-2", tiles: ["col-span-2 row-span-2", "", ""] };
-    case 4:
-      return { grid: "grid-cols-4 grid-rows-2", tiles: ["col-span-2 row-span-2", "col-span-2", "", ""] };
-    default:
-      return { grid: "grid-cols-4 grid-rows-2", tiles: ["col-span-2 row-span-2", "", "", "", ""] };
-  }
+/**
+ * Бенто-сетка для 8 фото.
+ * Телефон (2 колонки):  [0 0] [1 2] [1 3] [4 5] [6 7]
+ * Планшет/десктоп (4):  [0 0 1 2] [0 0 1 3] [4 5 6 7] — фиксированная высота рядов, всё в один экран.
+ */
+const bentoTiles = [
+  "col-span-2 aspect-[16/10] sm:aspect-auto sm:row-span-2",
+  "row-span-2",
+  "aspect-[4/3] sm:aspect-auto",
+  "aspect-[4/3] sm:aspect-auto",
+  "aspect-[4/3] sm:aspect-auto",
+  "aspect-[4/3] sm:aspect-auto",
+  "aspect-[4/3] sm:aspect-auto",
+  "aspect-[4/3] sm:aspect-auto",
+];
+const bentoSizes = [
+  "(min-width: 1280px) 600px, (min-width: 640px) 50vw, 92vw",
+  "(min-width: 1280px) 300px, (min-width: 640px) 25vw, 46vw",
+];
+
+/** Вертикальное фото ставим во «высокую» ячейку, чтобы не обрезать его лишний раз. */
+function arrange(images: MediaImage[]): MediaImage[] {
+  const preview = images.slice(0, PREVIEW);
+  if (preview.length < PREVIEW) return images;
+  const isPortrait = (img: MediaImage) => img.height > img.width;
+  if (isPortrait(preview[1])) return images;
+  const p = preview.findIndex(isPortrait);
+  if (p === -1) return images;
+  const result = [...images];
+  [result[1], result[p]] = [result[p], result[1]];
+  return result;
 }
 
 function Tile({
@@ -59,28 +76,40 @@ function Tile({
   sizes: string;
   overlay?: React.ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const caption = photoCaption(image.name, locale);
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={format(t.gallery.openPhoto, { n })}
-      className={`group relative block overflow-hidden border-[2.5px] border-ink bg-sky ${className}`}
+      aria-label={caption ? `${format(t.gallery.openPhoto, { n })}: ${caption}` : format(t.gallery.openPhoto, { n })}
+      className={`group relative block size-full overflow-hidden border-[2.5px] border-ink bg-sky transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_6px_0_#29334A] ${className}`}
     >
       <Image
         src={image.src}
-        alt={format(t.gallery.photoAlt, { n })}
+        alt={caption ?? format(t.gallery.photoAlt, { n })}
         fill
         sizes={sizes}
-        className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+        style={{ objectPosition: photoFocus(image.name) }}
       />
       {overlay ?? (
-        <span
-          aria-hidden
-          className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full bg-white/90 text-ink opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-        >
-          <Expand className="size-4" strokeWidth={2.6} />
-        </span>
+        <>
+          {caption ? (
+            <span
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 hidden translate-y-1 bg-gradient-to-t from-ink/70 to-transparent px-3 pt-8 pb-2.5 text-left text-sm font-bold text-white opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:block"
+            >
+              {caption}
+            </span>
+          ) : null}
+          <span
+            aria-hidden
+            className="absolute top-2.5 right-2.5 grid size-8 scale-90 place-items-center rounded-full bg-white/90 text-ink opacity-0 shadow transition-[opacity,scale] duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            <Expand className="size-4" strokeWidth={2.6} />
+          </span>
+        </>
       )}
     </button>
   );
@@ -127,17 +156,18 @@ function EmptyState() {
   );
 }
 
-export function Gallery({ images, video }: Props) {
+export function Gallery({ images: source, video }: Props) {
   const { t } = useI18n();
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [visible, setVisible] = useState(PAGE);
-  const total = images.length;
 
-  const preview = images.slice(0, PREVIEW_DESKTOP);
-  const layout = bentoLayout(preview.length);
-  const hiddenCount = total - PREVIEW_DESKTOP;
-  const mobilePreview = images.slice(0, PREVIEW_MOBILE);
+  const images = arrange(source);
+  const total = images.length;
+  const preview = images.slice(0, PREVIEW);
+  const rest = images.slice(PREVIEW);
+  const bento = preview.length === PREVIEW;
+  const hiddenCount = rest.length;
 
   const openAll = () => {
     setShowAll(true);
@@ -152,7 +182,7 @@ export function Gallery({ images, video }: Props) {
   };
 
   return (
-    <section id="gallery" aria-labelledby="gallery-title" className="relative isolate overflow-hidden bg-sky/45 py-11 sm:py-14 lg:py-16">
+    <section id="gallery" aria-labelledby="gallery-title" className="relative isolate overflow-hidden bg-sky/45 py-11 sm:py-14 lg:py-14">
       <div aria-hidden className="absolute inset-0 -z-10">
         <Cloud className="absolute top-8 right-[8%] w-24 animate-float-slow sm:w-32" />
         <Cloud className="absolute bottom-12 -left-8 hidden w-28 opacity-80 md:block" />
@@ -172,7 +202,7 @@ export function Gallery({ images, video }: Props) {
               tone="sky"
             />
           </Reveal>
-          {total > PREVIEW_DESKTOP && !showAll ? (
+          {hiddenCount > 0 && !showAll ? (
             <button type="button" onClick={openAll} className="btn btn-secondary hidden shrink-0 md:inline-flex">
               <Images aria-hidden className="size-4" strokeWidth={2.6} />
               {t.gallery.viewAll} ({total})
@@ -184,84 +214,73 @@ export function Gallery({ images, video }: Props) {
           <EmptyState />
         ) : (
           <>
-            {/* ---------- Десктоп / планшет: компактная бенто-сетка ---------- */}
-            <Reveal className={`mt-8 hidden h-[clamp(300px,34vw,400px)] gap-3 md:grid lg:mt-10 lg:gap-4 ${layout.grid}`}>
+            <ul
+              className={`mt-6 grid gap-2.5 sm:gap-3 lg:mt-8 lg:gap-4 ${
+                bento
+                  ? "grid-cols-2 sm:grid-cols-4 sm:auto-rows-[clamp(108px,13vw,166px)]"
+                  : total === 1
+                    ? "grid-cols-1"
+                    : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+              }`}
+            >
               {preview.map((img, i) => {
-                const isLast = i === preview.length - 1 && hiddenCount > 0;
+                const isLast = i === preview.length - 1 && hiddenCount > 0 && !showAll;
                 return (
-                  <Tile
+                  <Reveal
+                    as="li"
                     key={img.src}
-                    image={img}
-                    n={i + 1}
-                    onOpen={() => (isLast ? openAll() : setLightbox(i))}
-                    className={`h-full w-full ${layout.tiles[i]} ${radii[i % radii.length]}`}
-                    sizes={i === 0 ? "(min-width: 1280px) 620px, 50vw" : "(min-width: 1280px) 310px, 25vw"}
-                    overlay={
-                      isLast ? (
-                        <span className="absolute inset-0 grid place-items-center bg-ink/55 font-display text-2xl font-black text-white transition-colors group-hover:bg-ink/65">
-                          <span className="flex items-center gap-1">
-                            <Plus aria-hidden className="size-6" strokeWidth={3} />
-                            {hiddenCount}
-                          </span>
-                        </span>
-                      ) : undefined
-                    }
-                  />
-                );
-              })}
-            </Reveal>
-
-            {/* ---------- Телефон: горизонтальная лента ---------- */}
-            <div className="mt-6 md:hidden">
-              <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2">
-                {mobilePreview.map((img, i) => (
-                  <li key={img.src} className={`shrink-0 snap-start ${total === 1 ? "w-full" : "w-[78%] min-[480px]:w-[60%]"}`}>
+                    delay={i * 70}
+                    className={`min-w-0 ${bento ? bentoTiles[i] : total === 1 ? "aspect-[16/10]" : "aspect-[4/3]"}`}
+                  >
                     <Tile
                       image={img}
                       n={i + 1}
-                      onOpen={() => setLightbox(i)}
-                      className={`aspect-[4/4.4] w-full ${radii[i % radii.length]}`}
-                      sizes="(min-width: 480px) 60vw, 78vw"
+                      onOpen={() => (isLast ? openAll() : setLightbox(i))}
+                      className={radii[i % radii.length]}
+                      sizes={bento ? (bentoSizes[i] ?? "(min-width: 1280px) 300px, (min-width: 640px) 25vw, 46vw") : "(min-width: 1024px) 300px, 50vw"}
+                      overlay={
+                        isLast ? (
+                          <span className="absolute inset-0 grid place-items-center bg-ink/55 font-display text-2xl font-black text-white transition-colors group-hover:bg-ink/65">
+                            <span className="flex items-center gap-1">
+                              <Plus aria-hidden className="size-6" strokeWidth={3} />
+                              {hiddenCount}
+                            </span>
+                          </span>
+                        ) : undefined
+                      }
                     />
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                {total > 2 && !showAll ? (
-                  <button type="button" onClick={openAll} className="btn btn-secondary !min-h-11 !px-4 !text-sm whitespace-nowrap">
-                    <Images aria-hidden className="size-4" strokeWidth={2.6} />
-                    {t.gallery.viewAllShort} ({total})
-                  </button>
-                ) : (
-                  <span />
-                )}
-                {total > 1 ? (
-                  <span className="mr-16 hidden items-center gap-1.5 text-sm font-semibold text-ink-soft min-[380px]:inline-flex">
-                    <MoveHorizontal aria-hidden className="size-4" />
-                    {t.gallery.swipeHint}
-                  </span>
-                ) : null}
-              </div>
-            </div>
+                  </Reveal>
+                );
+              })}
+            </ul>
 
-            {/* ---------- Все фотографии (по страницам) ---------- */}
-            {showAll ? (
-              <div id="gallery-all" className="animate-fade-in mt-8">
-                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-                  {images.slice(0, visible).map((img, i) => (
-                    <li key={img.src}>
+            {hiddenCount > 0 && !showAll ? (
+              <div className="mt-4 flex justify-center md:hidden">
+                <button type="button" onClick={openAll} className="btn btn-secondary !min-h-11 !px-4 !text-sm">
+                  <Images aria-hidden className="size-4" strokeWidth={2.6} />
+                  {t.gallery.viewAllShort} ({total})
+                </button>
+              </div>
+            ) : null}
+
+            {/* ---------- Остальные фотографии (по страницам) ---------- */}
+            {showAll && hiddenCount > 0 ? (
+              <div id="gallery-all" className="animate-fade-in mt-3 sm:mt-4">
+                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 lg:gap-4">
+                  {rest.slice(0, visible).map((img, i) => (
+                    <Reveal as="li" key={img.src} delay={(i % 4) * 60} className="aspect-[4/3] min-w-0">
                       <Tile
                         image={img}
-                        n={i + 1}
-                        onOpen={() => setLightbox(i)}
-                        className={`aspect-[4/3] w-full ${radii[i % radii.length]}`}
+                        n={PREVIEW + i + 1}
+                        onOpen={() => setLightbox(PREVIEW + i)}
+                        className={radii[i % radii.length]}
                         sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
                       />
-                    </li>
+                    </Reveal>
                   ))}
                 </ul>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  {visible < total ? (
+                  {visible < rest.length ? (
                     <button type="button" onClick={() => setVisible((v) => v + PAGE)} className="btn btn-primary">
                       <Plus aria-hidden className="size-4" strokeWidth={2.8} />
                       {t.gallery.showMore}

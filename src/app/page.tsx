@@ -11,13 +11,16 @@ import { Documents } from "@/components/sections/Documents";
 import { Contacts } from "@/components/sections/Contacts";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { getGalleryImages, getHeroImage, getHeroVideo } from "@/lib/media";
-import { site } from "@/lib/site-data";
+import { aboutPhotos, site } from "@/lib/site-data";
 
 export default function HomePage() {
   // Фото и видео ищутся в public/ на этапе сборки — используются только реально существующие файлы.
   const heroImage = getHeroImage();
   const heroVideo = getHeroVideo();
   const gallery = getGalleryImages();
+  const about = aboutPhotos
+    .map((name) => gallery.find((img) => img.name === name))
+    .filter((img): img is NonNullable<typeof img> => Boolean(img));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -47,7 +50,7 @@ export default function HomePage() {
       <Header />
       <main id="main">
         <Hero image={heroImage} />
-        <AboutGroups photo={gallery[0] ?? null} />
+        <AboutGroups photos={about.length ? about : gallery.slice(0, 3)} />
         <Nutrition />
         <Activities />
         <Gallery images={gallery} video={heroVideo} />

@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ImageOff, LoaderCircle, X } from "lucide-rea
 import { useI18n } from "@/lib/i18n";
 import { useScrollLock } from "@/lib/dom";
 import { format } from "@/lib/translations";
+import { photoCaption } from "@/lib/site-data";
 import type { MediaImage } from "@/lib/media";
 
 type Props = {
@@ -18,7 +19,7 @@ type Props = {
 const SWIPE_MIN = 50;
 
 export function Lightbox({ images, index, onChange }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const open = index !== null && images.length > 0;
   const total = images.length;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -83,6 +84,7 @@ export function Lightbox({ images, index, onChange }: Props) {
   if (!open || index === null) return null;
   const image = images[index];
   const n = index + 1;
+  const caption = photoCaption(image.name, locale);
   const status = failedSrc === image.src ? "error" : loadedSrc === image.src ? "loaded" : "loading";
 
   const onTouchStart = (event: React.TouchEvent) => {
@@ -122,9 +124,12 @@ export function Lightbox({ images, index, onChange }: Props) {
       }}
     >
       {/* верхняя панель */}
-      <div className="flex h-16 shrink-0 items-center justify-between px-4 sm:px-6">
-        <p className="rounded-full bg-white/10 px-3 py-1 font-display text-sm font-bold tabular-nums" aria-live="polite">
-          {format(t.gallery.counter, { n, total })}
+      <div className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 sm:px-6">
+        <p className="flex min-w-0 items-center gap-2" aria-live="polite">
+          <span className="shrink-0 rounded-full bg-white/10 px-3 py-1 font-display text-sm font-bold tabular-nums">
+            {format(t.gallery.counter, { n, total })}
+          </span>
+          {caption ? <span className="truncate text-sm font-semibold text-white/85">{caption}</span> : null}
         </p>
         <button ref={closeRef} type="button" onClick={close} aria-label={t.gallery.close} className={navBtn}>
           <X aria-hidden className="size-6" strokeWidth={2.6} />
@@ -150,7 +155,7 @@ export function Lightbox({ images, index, onChange }: Props) {
             <Image
               key={image.src}
               src={image.src}
-              alt={format(t.gallery.photoAlt, { n })}
+              alt={caption ?? format(t.gallery.photoAlt, { n })}
               fill
               sizes="100vw"
               quality={85}

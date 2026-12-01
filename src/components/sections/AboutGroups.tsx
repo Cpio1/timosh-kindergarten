@@ -3,13 +3,13 @@
 import Image from "next/image";
 import { Baby, Clock, Heart as HeartIcon, Languages, MessageCircle, Users } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { groups, localize, site, whatsappUrl } from "@/lib/site-data";
+import { groups, localize, photoCaption, photoFocus, site, whatsappUrl } from "@/lib/site-data";
 import type { MediaImage } from "@/lib/media";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
-import { Balloon, Cloud, Flower, Heart, Squiggle, Star, Swirl } from "@/components/ui/DecorativeShapes";
+import { Balloon, Cloud, Dots, Flower, Heart, Squiggle, Sparkle, Star, Swirl } from "@/components/ui/DecorativeShapes";
 
-type Props = { photo: MediaImage | null };
+type Props = { photos: MediaImage[] };
 
 const kidColors = ["#FF8071", "#FFD65A", "#5FBF98", "#9D7FE0"];
 
@@ -26,7 +26,7 @@ function KidFace({ color }: { color: string }) {
   );
 }
 
-export function AboutGroups({ photo }: Props) {
+export function AboutGroups({ photos }: Props) {
   const { t, locale } = useI18n();
   const f = t.about.facts;
 
@@ -74,12 +74,43 @@ export function AboutGroups({ photo }: Props) {
 
         {/* ---------- Группы ---------- */}
         <div className="relative">
-          {photo ? (
-            <Reveal className="relative mx-auto mb-[-2rem] w-[62%] max-w-sm sm:w-[60%] lg:w-[56%] rotate-[-3deg] rounded-[22px] border-[3px] border-ink bg-white p-2 pb-2 shadow-[0_6px_0_#29334A] sm:mb-[-3rem]">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] lg:aspect-[16/10]">
-                <Image src={photo.src} alt={t.about.photoAlt} fill sizes="(min-width: 1024px) 320px, 62vw" className="object-cover" />
+          {photos.length > 0 ? (
+            <Reveal className="relative z-10 mx-auto mb-[-1.25rem] w-[94%] max-w-[30rem] rotate-[-2deg] sm:mb-[-1.75rem] lg:w-[84%]">
+              <Dots className="absolute -top-5 -left-4 z-10 w-10" />
+              <Star className="absolute -top-4 -right-3 z-10 size-7 animate-twinkle" />
+              <Sparkle className="absolute -bottom-2 -left-3 z-10 size-4 animate-twinkle" fill="#9D7FE0" />
+              <div
+                className={`grid gap-1.5 rounded-[26px_26px_26px_10px] border-[3px] border-ink bg-white p-1.5 shadow-[0_6px_0_#29334A] sm:gap-2 sm:p-2 ${
+                  photos.length >= 3 ? "grid-cols-[2fr_1fr] grid-rows-2" : photos.length === 2 ? "grid-cols-2" : "grid-cols-1"
+                }`}
+              >
+                {photos.slice(0, 3).map((img, i) => {
+                  const caption = photoCaption(img.name, locale) ?? t.about.photoAlt;
+                  const main = i === 0;
+                  return (
+                    <figure
+                      key={img.src}
+                      className={`group relative overflow-hidden bg-sky ${
+                        main
+                          ? `${photos.length >= 3 ? "row-span-2 h-full" : "aspect-[4/3]"} rounded-[20px_20px_20px_6px]`
+                          : `aspect-[4/3] ${i === 1 ? "rounded-[6px_18px_18px_18px]" : "rounded-[18px_18px_18px_6px]"}`
+                      }`}
+                    >
+                      <Image
+                        src={img.src}
+                        alt={caption}
+                        fill
+                        sizes={main ? "(min-width: 1024px) 320px, 62vw" : "(min-width: 1024px) 160px, 31vw"}
+                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                        style={{ objectPosition: photoFocus(img.name) }}
+                      />
+                      <figcaption className={`pointer-events-none absolute inset-x-1.5 bottom-1.5 ${main ? "" : "hidden sm:block"} truncate rounded-full bg-white/90 px-2.5 py-0.5 text-center text-[0.6875rem] font-bold text-ink shadow-sm sm:text-xs`}>
+                        {caption}
+                      </figcaption>
+                    </figure>
+                  );
+                })}
               </div>
-              <Star className="absolute -top-4 -right-4 size-8 animate-twinkle" />
             </Reveal>
           ) : null}
 

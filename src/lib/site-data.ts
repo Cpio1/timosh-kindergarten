@@ -54,6 +54,57 @@ export function whatsappUrl(message?: string): string {
 }
 
 /* -------------------------------------------------------------------------- */
+/*                                 Фотографии                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Реальные фотографии садика лежат в public/images (и/или public/gallery).
+ * Здесь — только порядок, подписи и точка кадрирования (object-position) по имени файла.
+ * Новые файлы попадут в галерею автоматически, даже без записи в этом списке.
+ */
+export type PhotoMeta = {
+  caption: LocalizedText;
+  /** Какая часть кадра остаётся видимой при object-fit: cover. */
+  focus?: string;
+};
+
+export const photoMeta: Record<string, PhotoMeta> = {
+  "main-page.jpeg": { caption: { ru: "Вход в детский сад «Тимошка»", kk: "«Тимошка» балабақшасына кіреберіс" }, focus: "50% 64%" },
+  "image1.jpeg": { caption: { ru: "Игровая комната", kk: "Ойын бөлмесі" }, focus: "50% 60%" },
+  "image2.jpeg": { caption: { ru: "Учебный класс", kk: "Оқу сыныбы" }, focus: "50% 55%" },
+  "image3.jpeg": { caption: { ru: "Класс для занятий", kk: "Сабақ бөлмесі" }, focus: "50% 60%" },
+  "image4.jpeg": { caption: { ru: "Помещения детского сада", kk: "Балабақша бөлмелері" }, focus: "45% 55%" },
+  "image5.jpeg": { caption: { ru: "Осенний праздник", kk: "Күзгі мереке" }, focus: "50% 62%" },
+  "image6.jpeg": { caption: { ru: "Новогодний утренник", kk: "Жаңажылдық ертеңгілік" }, focus: "50% 62%" },
+  "image7.jpeg": { caption: { ru: "Прогулка во дворе", kk: "Аулада серуен" }, focus: "50% 62%" },
+  "image8.jpeg": { caption: { ru: "Новогодний праздник", kk: "Жаңа жыл мерекесі" }, focus: "50% 58%" },
+};
+
+export function photoCaption(name: string, locale: Locale): string | null {
+  const meta = photoMeta[name];
+  return meta ? localize(meta.caption, locale) : null;
+}
+
+export function photoFocus(name: string): string {
+  return photoMeta[name]?.focus ?? "50% 50%";
+}
+
+/** Порядок в галерее: 1-я — крупная, 2-я — высокая (лучше вертикальная), остальные — по порядку. */
+export const galleryOrder = [
+  "image6.jpeg",
+  "image5.jpeg",
+  "image8.jpeg",
+  "image7.jpeg",
+  "image1.jpeg",
+  "image2.jpeg",
+  "image3.jpeg",
+  "image4.jpeg",
+];
+
+/** Фотографии для раздела «О нас»: главная + две маленькие. */
+export const aboutPhotos = ["image7.jpeg", "image1.jpeg", "image2.jpeg"];
+
+/* -------------------------------------------------------------------------- */
 /*                                 Документы                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -71,6 +122,12 @@ export type KindergartenDocument = {
  *    { title: { ru: "Правила приёма", kk: "Қабылдау ережелері" }, url: "/documents/rules.pdf", type: "pdf" },
  */
 export const documents: KindergartenDocument[] = [];
+
+/** Общая папка с документами садика на Облаке Mail.ru. */
+export const documentsFolder = {
+  url: "https://cloud.mail.ru/public/Hvjn/32jKAAngT",
+  host: "Облако Mail.ru",
+} as const;
 
 /* -------------------------------------------------------------------------- */
 /*                                   Группы                                   */
