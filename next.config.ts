@@ -1,17 +1,19 @@
 import type { NextConfig } from "next";
 
 /**
- * GITHUB_PAGES=true — статический экспорт для https://cpio1.github.io/timosh-kindergarten/
+ * GITHUB_PAGES=true — статический экспорт для GitHub Pages с собственным доменом
+ * https://timoshka-kids.edu.kz/. Сайт публикуется в корне домена, поэтому basePath не нужен.
  * Без этой переменной (локальная разработка, Vercel и т.п.) всё работает как обычно.
  */
 const isGithubPages = process.env.GITHUB_PAGES === "true";
-const basePath = isGithubPages ? "/timosh-kindergarten" : "";
+
+/** Префикс путей сайта. Собственный домен — корень, поэтому пустая строка. */
+const basePath = "";
 
 const nextConfig: NextConfig = {
   ...(isGithubPages
     ? {
         output: "export",
-        basePath,
         trailingSlash: true,
       }
     : {}),
@@ -19,7 +21,7 @@ const nextConfig: NextConfig = {
     ? // На статическом хостинге нет сервера оптимизации изображений.
       { unoptimized: true }
     : { formats: ["image/avif", "image/webp"] },
-  // Нужен в коде для путей к файлам из public/ (next/image со строковым src и <video> не добавляют basePath сами).
+  // Используется в withBasePath() для путей к файлам из public/. Для собственного домена — "".
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
   },

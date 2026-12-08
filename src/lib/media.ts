@@ -29,7 +29,7 @@ const EXCLUDED = /^(main-page|logo|favicon|icon|apple-icon|og|opengraph|poster)|
 
 function toPublicUrl(absPath: string): string {
   const rel = path.relative(PUBLIC_DIR, absPath).split(path.sep).map(encodeURIComponent).join("/");
-  // Единственное место, где к путям из public/ добавляется basePath (на GitHub Pages — /timosh-kindergarten).
+  // Единственное место, где к путям из public/ добавляется basePath (сейчас пустой — сайт в корне собственного домена).
   return withBasePath(`/${rel}`);
 }
 

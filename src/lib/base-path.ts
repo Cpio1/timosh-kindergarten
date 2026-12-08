@@ -1,5 +1,5 @@
 /**
- * Префикс сайта: "" локально и "/timosh-kindergarten" на GitHub Pages (задаётся в next.config.ts).
+ * Префикс сайта (задаётся в next.config.ts). Сейчас "" везде: сайт работает в корне домена https://timoshka-kids.edu.kz/.
  *
  * Нужен только для путей к файлам из public/, которые выводятся строкой:
  * next/image со строковым src, <video>/<source>, обычные <a href> на файлы.
